@@ -100,11 +100,11 @@ Not a set of ships. This is the default, and it is a deliberate departure from
 `%tally`, which pins `(set [ship=@p =life])`.
 
 **No library changes are needed to do this.** [verified] `lib/ring.hoon`
-splits cleanly: its `++ raw` core (lines 15–316) is pure cryptography over
-bare `@uxpoint` and `@uxscalar`, and every `.^` scry in the file sits at line
-361 or later, inside `++ detail` and the top-level `+sign`/`+verify` wrappers.
-The Azimuth coupling lives entirely in the convenience layer. `%keys` mode
-simply does not call it.
+splits cleanly: its `++ raw` core (lines 15–314) is pure cryptography over
+bare `@uxpoint` and `@uxscalar`, and all four `.^` scries in the file sit at
+lines 361, 381, 440 and 444 — inside `++ detail` and the top-level
+`+sign`/`+verify` wrappers. The Azimuth coupling lives entirely in the
+convenience layer. `%keys` mode simply does not call it.
 
 ### Why bare keys are the right default here
 
