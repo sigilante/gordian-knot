@@ -1,0 +1,4 @@
+.DS_Store
+*.pill
+zig-out/
+.zig-cache/
