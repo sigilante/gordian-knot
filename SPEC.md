@@ -28,14 +28,12 @@ They compose because each fixes the other's principal weakness:
 A mixnet with no provenance is the classic chan failure mode. A ring signature
 whose delivery reveals the sender is theatre. Together they are neither.
 
-**One framing to fix before reading further**, because the document is easy to
-read backwards. The target deployment is a credentialed but anonymous forum: a
-host that already knows who is eligible, and members who must not be linkable
-to what they say. Sybil resistance, ban durability and roster opacity all rest
-on **blind credential issuance** (§I.2). The ring proves membership in the
-issued set and does nothing else. This is a *credential-issuance scheme with a
-ring signature as its presentation layer*, not a ring-signature scheme with
-credentials bolted on.
+**The target deployment is a credentialed but anonymous forum**: a host that
+knows who is eligible, and members who must not be linkable to what they say.
+Sybil resistance, ban durability and roster opacity all rest on **blind
+credential issuance** (§I.2); the ring proves membership in the issued set and
+does nothing else. This is a credential-issuance scheme with a ring signature
+as its presentation layer.
 
 ---
 
@@ -51,9 +49,9 @@ load-bearing — do not promote one to another when quoting it:
 
 Part I's `%keys` *signing and verification* path is `[verified]` at the library
 level; `lib/ring-ext.hoon` in this repo has a passing test suite. The
-enrollment scheme in §I.2 is `[designed]` — it is the load-bearing piece of
-this document and none of it is built. Part II is `[designed]` apart from the
-comet measurements in Appendix A.
+enrollment scheme in §I.2 is `[designed]` and unbuilt, and the rest of the
+design rests on it. Part II is `[designed]` apart from the comet measurements
+in Appendix A.
 
 ---
 
@@ -72,33 +70,25 @@ unmasks it later, because no such key exists.
 With the knot layer, the host additionally does not learn which *machine*
 delivered the message.
 
-**Membership disclosure requires one party rather than `n+1`.** This is the
-headline benefit of blind issuance (§I.2), and a larger win than the change in
-what the host knows. Under a named Azimuth ring every member holds the roster,
-so any *one* of `n` members can burn the whole membership by leaking state —
-`n+1` parties each hold the entire secret. Under blind issuance a leaking
-member discloses `n` opaque points and themselves. The map from roster keys to
-people is not held anywhere, because it is never computed.
+**Membership disclosure takes the host.** A member who leaks room state
+discloses `n` opaque points and themselves; the map from roster keys to people
+is held nowhere, because blind issuance never computes it (§I.2).
 
-**What the host knows is the credential list, not the roster** — the set of
-`@p` it issued to, which is not the same object as the set of keys that
-enrolled. If everyone issued to enrolled, the two coincide in practice. If not,
-the host over-counts the membership without knowing which entries are stale.
-Assume the former when reasoning about disclosure; the difference favours the
-member and should not be leaned on.
+**The host holds the credential list, not the roster** — the set of `@p` it
+issued to, which is not the set of keys that enrolled. Where the two differ the
+host over-counts the membership without knowing which entries are stale. Reason
+about disclosure as though they coincide.
 
 **Criteria leakage bounds all of the above.** Roster opacity is only as strong
 as the secrecy of the eligibility *rule*. If eligibility is "planets sponsored
 by ~marzod", the candidate set is reconstructible by anyone with an Azimuth
 mirror, without the host's cooperation and without touching the roster. This is
-operational, not cryptographic, and it is the cheapest way to lose §I.1's
-property by accident.
+an operational constraint, not a cryptographic one.
 
 **Admission is one-way.** The roster is append-only (§I.4) and no party can
-identify which key belongs to whom, so a wrongly admitted member cannot be
-removed — only muted, permanently and effectively (§I.8). This is an acceptable
-trade given durable mutes, but it makes the eligibility check at issuance the
-one point in the system where a mistake cannot be walked back.
+identify which key belongs to whom, so a wrongly admitted member can be muted
+(§I.8) but never removed. The eligibility check at issuance is the one point in
+the system where a mistake cannot be walked back.
 
 **What it does not give you.**
 
@@ -116,30 +106,22 @@ one point in the system where a mistake cannot be walked back.
   signatures hide *which* member; they do not protect a member whose key is
   stolen.
 
-**Stylometry is the primary residual risk**, named separately because it is no
-longer one bullet among several. Pseudonyms are durable by construction
-(§I.5), so a handle accumulates thousands of words against a candidate set
-already bounded by the eligibility criteria. That is attributable from text
-alone by anyone sufficiently motivated, and no part of this design resists it.
+**Stylometry is the primary residual risk.** Pseudonyms are durable (§I.5), so
+a handle accumulates thousands of words against a candidate set already bounded
+by the eligibility criteria. That is attributable from text alone, and no part
+of this design resists it. Durability is what makes bans, standing and rate
+limits possible (§I.5, §I.8); this is the price of it, and the UI must say so.
 
-This is a deliberate trade, and should be presented as one: durable handles are
-what make bans, standing, rate limits and coherent conversation possible at all
-(§I.5, §I.8). Rotation would blunt stylometry and take moderation with it.
+The one available mitigation is an escape hatch: a member may burn a handle and
+start clean, losing their standing with it. Mechanically that is a second
+issuance to the same `@p` (§I.2), under the same batching discipline as the
+first. It is a deliberate, infrequent operation, not a per-user button.
 
-The implementation owes users an operational escape hatch — a way to burn a
-handle voluntarily and start clean, accepting the loss of standing. Mechanically
-that is a second issuance to the same `@p` (§I.2), which costs the host a
-credential it cannot verify is going to the same person as the retiring handle,
-and which wants the same batching discipline as the first. Treat it as a
-deliberate, infrequent operation rather than a per-user button.
-
-**Optional and worth documenting: the host may delete the issuance ledger.**
-Once the enrollment window closes, deleting the list of who was issued to
-leaves no party anywhere holding any part of the mapping. This is strictly
-stronger than trusting the host not to disclose, and unlike a promise it
-survives a subpoena. The cost is real: no late joiners, no re-credentialing a
-lost key, and no escape hatch above. A deliberate end-of-enrollment act, never
-a default. See §IV.3.
+**The host may delete the issuance ledger** once the enrollment window closes,
+after which no party anywhere holds any part of the mapping — a guarantee that
+survives a subpoena rather than resting on a promise. It forecloses late
+joiners, lost-key recovery and the escape hatch above. An end-of-enrollment
+act, never a default. See §IV.3.
 
 The honest one-line summary: *unlinkable authorship among a small, bounded set
 of peers, against an adversary who reads the log and the network but does not
@@ -240,11 +222,10 @@ That is a blind signature, and it needs no zero-knowledge machinery.
 5. The member presents `[K, sig]` over the knot. The host verifies its own
    signature and appends `K` to the roster.
 
-Note the asymmetry between steps 2 and 5, which is the whole construction: the
-issuance request **is** attributed — it must come from the member's own ship,
-and `src.bol` is exactly the right thing to check there — while presentation
-must not be. This is the one place in the design where the host authenticates a
-ship, and it is deliberate.
+Steps 3 and 5 are deliberately asymmetric. The issuance request **is**
+attributed — it must come from the member's own ship, and `src.bol` is the
+right check — while presentation must not be. This is the only place in the
+design where the host authenticates a ship.
 
 The host ends holding two sets it cannot join: the patps it issued to, and the
 keys in the roster. The mapping between them is not deleted — it is never
@@ -277,7 +258,7 @@ ed25519** needs only ed25519 scalar multiplication and scalar arithmetic mod
 `L`, both already present and exercised: `+derive-keypair` in
 `lib/ring-ext.hoon` uses `scalarmult-base:ed:crypto`, and `++raw` in
 `lib/ring.hoon` performs both throughout its challenge chain. No new jets are
-required. [designed] — the construction is not built, and Appendix B says so.
+required. [designed] — not built; see Appendix B.
 
 **Bootstrapping** is by operator fiat: the room's creator defines the
 eligibility criteria and is the first issuer. Nothing inside the system can
@@ -285,16 +266,15 @@ derive either. There is no way around this and no point pretending otherwise.
 
 ### Roster keys must be freshly generated
 
-Stated explicitly because the failure mode is invisible in the data model. If
-the roster holds members' **Azimuth network keys**, discarding the patps
+If the roster holds members' **Azimuth network keys**, discarding the patps
 accomplishes nothing: those points are publicly resolvable, so anyone with an
-Azimuth mirror builds the reverse map and enumerates the membership at leisure.
-The roster looks opaque and is not.
+Azimuth mirror builds the reverse map and enumerates the membership. The roster
+looks opaque and is not.
 
 Only keypairs generated fresh for this purpose, with no relationship to any
-ship, deliver the property §I.1 claims. The client must generate rather than
-reuse, and a host implementation should reject any submitted key it can resolve
-to a point on Azimuth.
+ship, deliver the property §I.1 claims. The client generates rather than
+reuses, and the host rejects any submitted key it can resolve to a point on
+Azimuth.
 
 ## I.3 Data model
 
@@ -365,95 +345,59 @@ on nothing else:
 1. Membership grows — a credential is presented and a key appended.
 2. *(`%azimuth` mode only)* any member's `life` changes.
 
-Case 2 vanishes under the `%keys` default. This is a concrete simplification,
-not an aesthetic one: it removes a whole class of "signature mysteriously fails
-to verify" bug.
+Case 2 vanishes under the `%keys` default, removing a whole class of "signature
+mysteriously fails to verify" bug.
 
-**There is no removal.** Departure is a key that goes quiet, which is
-indistinguishable from a member who stopped posting. This is strictly better
-than removal on every axis that matters:
+**There is no removal**, and none is constructible: minting a ring without a
+given member's key requires knowing which key is theirs, and under blind
+issuance no party holds that mapping (§I.8). Departure is a key that goes
+quiet, indistinguishable from a member who has stopped posting; the departed
+key goes on padding everyone else's anonymity set.
 
-- A departed member's key keeps padding everyone else's anonymity set
-  indefinitely. Under a shrinking roster, every departure costs every remaining
-  member a unit of protection at exactly the moment nothing was gained.
-- Nothing ever shrinks a durable handle's anonymity set, which is what lets
-  §I.5 dispense with rotation entirely.
-- The sequential correlation attack that removal invites — ban a tag, then
-  remove a key, and let an observer pair the two events — has no premise here,
-  so it needs no procedural mitigation and gets none.
-
-Removal was in any case not constructible here: minting a ring without the
-offender's key requires knowing which key produced the offending tag, and under
-blind issuance no party holds that mapping (§I.8).
-
-**A `ring-id` is therefore an index into an append-only vector, not a pointer
-to an independent set.** Verification still needs the roster *as it stood when
-the message was signed* — signatures carry one scalar per participant — but
-that roster is now a prefix, so a pinned ring is a length rather than a copy.
-"Old rings stay in state" costs nothing. The ordered `roster` in §I.3 exists
-for exactly this reason; the set handed to `verify-keys` is
+**A `ring-id` is an index into an append-only vector, not a pointer to an
+independent set.** Verification needs the roster *as it stood when the message
+was signed* — signatures carry one scalar per participant — and that roster is
+a prefix, so a pinned ring is a length rather than a copy and old rings cost
+nothing to retain. The set handed to `verify-keys` is
 `(sy (scag size.ring keys.roster))`.
 
 This representation is `%keys`-only. A `life` change mutates a roster entry
 rather than appending one, so in `%azimuth` mode the roster is not append-only
-and a pinned version must carry its `[ship life]` set outright. One more cost
-of that mode, and one more reason `%keys` is the default.
+and a pinned version must carry its `[ship life]` set outright.
 
-**Keep the `active` restriction, with new semantics:** only the newest
-`ring-id` may be cited by new messages. Without it a member can sign against a
-short early prefix and post with a far smaller anonymity set than the room
-believes it is providing — and the room cannot tell the difference by
-inspection.
+**Only the newest `ring-id` is `active`**, and only an `active` ring may be
+cited by a new message. Otherwise a member signs against a short early prefix
+and posts with a far smaller anonymity set than the room believes it is
+providing, which the room cannot detect by inspection.
 
-**Anonymity in the UI becomes honest and simple.** The number to show is the
-current roster size. It never decreases, and no member has to reason about the
-intersection of successive rings to know what they are actually protected by.
+**The UI shows the current roster size.** It never decreases, and it is the
+member's actual anonymity — no intersection arithmetic over successive rings.
 
 ## I.5 Link-scope — durable handles
 
 **`link-scope` is `` `[room] ``.** One handle per member per room, for the life
-of the room. No epochs, no rotation.
+of the room. It does not rotate, and `ring-id` is not part of it — `+sign`
+takes ring and scope independently, so a new ring version (§I.4) leaves every
+handle intact.
 
-This is not a knob, though it looks like one. Rotating the scope on a timer is
-the obvious alternative and it loses, because rotation and moderation are in
-direct conflict.
+The scope is fixed rather than configurable because the linkage tag is
+simultaneously the reputation handle and the deanonymization handle, and
+moderation needs the first to outlive any timer. Ban-by-tag is the only
+enforcement mechanism in the design — roster removal is not constructible
+(§I.4, §I.8) — so a scope that rotates on a period of `p` caps every ban,
+strike count and rate limit at `p`.
 
-**Ban-by-tag is the only enforcement mechanism that exists.** Roster removal
-was presented as the durable escalation behind it, and is not constructible
-(§I.4, §I.8). So tag-banning is not the first rung of a ladder — it is the
-only rung.
+What durable handles give and cost:
 
-**Rotation therefore caps every ban at one epoch.** At `~d1` a
-permanent-looking ban is a one-day mute. Strike counts, rate limits and any
-notion of standing reset on the same timer, and a member who wants to evade all
-of it need only wait.
-
-**No patch exists**, because a reputation handle and a deanonymization handle
-are the same object. Carrying a second stable "ban tag" alongside a rotating
-message tag attaches a permanent linker to every message — losing rotation's
-benefit entirely while appearing to keep it.
-
-Consequences of durable handles, taken deliberately:
-
-- Bans are permanent by construction. The blocklist is one set lookup and
-  never expires.
+- Bans are permanent. The blocklist is one set lookup and never expires.
 - Strike counts, rate limits and standing accumulate against a stable tag.
-- Conversation is coherent — the difference between a forum and an imageboard,
-  and the reason the target deployment wants this system at all.
-- A banned member is muted, not expelled. They keep their key, stay in the
+- Conversation is coherent: a handle is a name for as long as the room lives.
+- A banned member is muted, not expelled — they keep their key, stay in the
   roster, and go on padding everyone else's anonymity set (§I.4).
-- Stylometry becomes the primary residual risk (§0.2). This is the price, it
-  is not small, and it should be stated to users rather than discovered by
-  them.
+- Stylometry is the primary residual risk (§0.2), and the UI must say so.
 
-`ring-id` is deliberately **not** in the scope. Coupling them is a natural
-mistake, since every message cites one — but `+sign` takes ring and scope
-independently, there is no protocol reason to bind them, and under §I.4 there
-is no rotation trigger left to bind to.
-
-`~` (no scope at all) remains forbidden. The linkage tag is the only abuse
-lever this design has; discarding it means one member can flood a room with no
-possible recourse.
+`~` (no scope at all) is forbidden. The linkage tag is the only abuse lever
+this design has; without it one member can flood a room with no recourse.
 
 ## I.6 Message lifecycle
 
@@ -476,15 +420,14 @@ expensive step:
 5. `verify-keys` against the pinned prefix. [verified] round-trips, and rejects
    both a tampered message and a wrong scope.
 
-Only then append and fan out. The host's eager verification at step 5 is the
-accept gate and is not optional.
+Only then append and fan out. Step 5 is the accept gate; the host verifies
+eagerly and always.
 
 **Receive.** Subscribers hold the same pinned rings and re-verify
 independently; the host is trusted for ordering and availability, never for
-soundness. Client verification is **lazy by default** and this is normative,
-not a hint: verify on read, cache the result by message id, and spot-check the
-backlog in the background. A client that verifies only what a human actually
-reads does a small fraction of the work described in §I.7.
+soundness. Clients verify **lazily**: on read, caching by message id, with the
+backlog spot-checked in the background. This is normative — it is what keeps
+the per-message cost in §I.7 off the critical path.
 
 ## I.7 Scaling limits
 
@@ -504,44 +447,37 @@ O(n) ed25519 scalar multiplications, and **verification runs on every
 receiving ship for every message**. A 50-member room means every member
 performs roughly 50 scalar multiplications per message received.
 
-**The ~50 ceiling is asserted, not measured, and should be resolved by
-measurement.** Appendix A benchmarks signature size and boot times; there is no
-verification benchmark anywhere in this document. Run `verify-keys` at
-n = 50, 100, 200 and 500 on the existing rig. `scalarmult` is jetted, so the
-open question is how much Hoon-level loop overhead sits on top of the jetted
-arithmetic — and if n=200 verifies acceptably, the anonymity set quadruples for
-free. Until that number exists, treat 50 as a placeholder and cap the roster at
-a configured value rather than degrading silently.
+**The ~50 ceiling is estimated from the O(n) structure, not measured.** [open]
+Appendix A has no verification benchmark. Run `verify-keys` at n = 50, 100, 200
+and 500 on the existing rig and set the cap from the result; `scalarmult` is
+jetted, so what the measurement establishes is how much Hoon-level loop
+overhead sits on top of the jetted arithmetic. Until then, treat 50 as a
+placeholder. The implementation refuses to grow a roster past its configured
+cap rather than degrading silently.
 
-**Lazy client verification is the other half of the budget** and is specified
-in §I.6: the host verifies eagerly because it is the accept gate, clients
-verify on read and cache by message id. The per-message cost above is a
-worst-case that a sensible client rarely pays in full.
+**Clients verify lazily** (§I.6), which is the other half of the budget: the
+per-message cost above is a worst case a client pays only for messages a human
+reads.
 
 **Batch verification is not available.** AOS is a sequential hash chain, so
-there is nothing to combine within a single signature, and Urbit's event loop
-offers no parallelism across them. Do not plan around it.
+there is nothing to combine within a signature, and Urbit's event loop offers
+no parallelism across them.
 
-This is inherent to AOS ring signatures — the anonymity set *is* the cost. If
-large anonymous rooms are a goal, ring signatures are the wrong primitive and
-the answer is a succinct membership proof (§IV.3).
+The anonymity set *is* the cost, inherently, for AOS ring signatures. Larger
+anonymous rooms need a succinct membership proof (§IV.3).
 
-### On composing rings for larger groups — don't
+### Composed rings are forbidden
 
-Recorded because it is the obvious idea and it is worse than it looks.
-Partitioning `N` members into subrings of 50 does not merely fail to deliver
-`1/N` anonymity; the partition itself discloses a bucketing of the population.
+Partitioning `N` members into subrings of 50 does not deliver `1/N` anonymity,
+and the partition itself discloses a bucketing of the population. Resampling a
+subring per message is worse: the linkage tag identifies which messages to
+intersect, and each further 50-of-500 sample retains ~10% of surviving
+candidates, so three messages suffice. Under durable handles (§I.5) the
+interaction is fatal — linking an author across two partitions by style leaves
+on the order of five candidates.
 
-Resampling a fresh subring per message is worse still. The linkage tag tells an
-adversary precisely which messages to intersect, and each subsequent 50-of-500
-sample retains roughly 10% of the surviving candidates — three messages are
-enough. If this is ever attempted, the partition **must** be derived
+If a room is ever partitioned regardless, the partition **must** be derived
 deterministically from the scope so that it cannot be resampled.
-
-The interaction that makes it a non-starter here: partitioning turns stylometry
-from a nuisance into a full deanonymization, because linking an author across
-two partitions leaves on the order of five candidates. Durable handles (§I.5)
-make stylometric linkage easier, not harder. The two changes do not compose.
 
 **Minimum ring size.** [verified] `sign:raw` requires at least 2 participants;
 with one, `random-s-values` is `~` and `?> ?=(^ random-s-values)` at
@@ -563,28 +499,23 @@ The banned member is muted, not expelled. They keep their key, remain in the
 roster, and go on padding everyone else's anonymity set (§I.4). This is a
 feature: enforcement costs the room's anonymity nothing.
 
-**Roster removal does not exist, and could not.** Minting a ring without the
-offender's key requires knowing which key produced the offending tag — and
-under blind issuance no party holds that mapping. Not the host, which never
-learned it (§I.2); not the members, who see only opaque points. Asking members
-to prove which tags are theirs would identify the offender by non-response and
-burn the property for everyone at once. Whatever else moderation does here, it
-does not touch the roster.
+**Moderation never touches the roster.** Removal is not constructible: minting
+a ring without the offender's key requires knowing which key produced the
+offending tag, and no party holds that mapping — not the host, which never
+learned it (§I.2), and not the members, who see only opaque points. Asking
+members to prove which tags are theirs would identify the offender by
+non-response and burn the property for everyone at once.
 
-**Ban evasion is the one live risk**, and it is answered entirely at the
-credential layer. A muted member can re-enroll under a fresh key only if
-someone issues them a second credential — so bans are durable exactly because
-issuance is host-gated and one-per-patp (§I.2). Under member-driven admission —
-anonymous vouching, say — they would not be: a friend could vouch you straight
-back in, anonymously, and the room could not even tell it had happened. Peer
-admission and durable moderation are not compatible, which is a second reason
-admission rests on the host rather than on members.
+**Ban evasion is the one live risk, and it is answered at the credential
+layer.** A muted member can re-enroll only if someone issues them a second
+credential, so bans are durable exactly because issuance is host-gated and
+one-per-patp (§I.2). Durable moderation requires that admission rest on the
+host rather than on members.
 
 The residual is a host that issues carelessly, or an eligibility criterion that
-lets one person hold several patps. Both are operational, both sit at the same
-single point identified in §0.2, and neither has a cryptographic remedy in this
-design. The eventual one is named in §IV.3: blocklistable anonymous
-credentials.
+lets one person hold several patps. Both are operational, both sit at the
+single point identified in §0.2, and neither has a cryptographic remedy here.
+The eventual one is named in §IV.3: blocklistable anonymous credentials.
 
 ## I.9 On rate-limiting nullifiers
 
@@ -602,11 +533,10 @@ nothing here. It becomes interesting only in a hostless broadcast variant.
 If a rate limit without a trusted counter is ever needed, there is a ring-only
 construction requiring no zk: use `k` parallel scopes per period,
 `[room period i]` for `i` in `0..k-1`. A member gets `k` messages per period
-and the `k+1`st forces a scope reuse, surfacing as a duplicate tag. The costs
-are that those `k` tags are mutually unlinkable, so a member appears as up to
-`k` distinct anons per period, and that it reintroduces the rotating scope
-§I.5 removed — dissolving conversation coherence and capping every ban at one
-period. Not worth it while a host counter exists.
+and the `k+1`st forces a scope reuse, surfacing as a duplicate tag. It costs
+both properties §I.5 relies on: those `k` tags are mutually unlinkable, so a
+member appears as up to `k` distinct anons per period, and the scope rotates,
+so every ban is capped at one period. Not worth it while a host counter exists.
 
 ---
 
@@ -791,15 +721,15 @@ deferred — **provided the poke path is built to accept a courier from the
 start.** That is a small constraint to honor early and an expensive one to
 retrofit.
 
-Note that enrollment does not defer the same way. Credential presentation must
-not originate from the member's planet (§I.2), so tier 1 does not deliver
-roster opacity against the host even though it delivers everything else.
+Enrollment does not defer the same way: credential presentation must not
+originate from the member's planet (§I.2), so tier 1 does not deliver roster
+opacity against the host.
 
 1. **Trusted host.** Anonymous among peers, not to the host. Honest, cheap,
    genuinely useful for "anonymous feedback within a group I'm in" — provided
-   the UI says plainly that the host can link credential to key by observing
-   where presentation came from, and therefore that the roster is opaque to
-   everyone *except* the host at this tier.
+   the UI states that the host can link credential to key by observing where
+   presentation came from, and that the roster is therefore opaque to everyone
+   except the host at this tier.
 2. **Member relay with batching.** Trust distributed among members; `c/n`
    applies.
 3. **Comet knot.** Origin is a burner comet; §II applies in full.
@@ -846,12 +776,11 @@ side of the Sybil boundary. See Appendix C.
 Phases 1–2 hold the novel work. Phase 1 is small: `%hut` is a compact agent
 and the ring machinery is proven working at 408k.
 
-**The knot cannot stay strictly last.** It is listed as phase 4 and framed in
-§III.3 as a tier-3 luxury, but credential presentation must not come from the
-member's planet, so *some* unattributable path — full knot, or a stopgap relay
-— is required for the security of enrollment itself. Either build the courier
-path far enough to carry presentation by phase 2, or ship tier 1 with the UI
-disclosure in §III.3 and no pretence of roster opacity against the host.
+**Phase 2 depends on some part of phase 4.** Credential presentation must not
+come from the member's planet (§I.2), so an unattributable path — the full
+knot, or a stopgap relay — is required for the security of enrollment. Either
+carry presentation over the courier path by phase 2, or ship tier 1 with the UI
+disclosure required by §III.3.
 
 **Spike before phase 4:** test whether Vere accepts a pre-mined comet key via
 `-G`/`-k`. If it does, comet boot becomes ~34 s and deterministic and pool
@@ -860,18 +789,15 @@ in Part II.
 
 ## IV.3 Open decisions
 
-1. **Ring size cap.** [open] — resolve by measurement, not assumption. The
-   benchmark to run is specified in §I.7.
+1. **Ring size cap.** [open] To be set by the measurement specified in §I.7.
 2. **Mixed rooms** — may signed and anonymous messages coexist in one room?
    Friendlier, but a member who posts both ways links their tag to their
-   identity, and under durable handles (§I.5) that linkage is permanent rather
-   than bounded by an epoch. That argues for forbidding it. [open]
+   identity, and under durable handles (§I.5) that linkage is permanent. The
+   presumption is to forbid it. [open]
 3. **Decentralized issuance** — §I.2 rests on a single host holding the
-   eligibility list. Blind issuance already recovers Azimuth-style scarcity
-   while keeping the roster opaque, which was the substance of the old open
-   question here; the residual is whether issuance can be split across several
-   issuers (threshold, or `k`-of-`m` independent credentials) so that no one
-   party is the single point identified in §0.2. [open]
+   eligibility list. Can issuance be split across several issuers (threshold,
+   or `k`-of-`m` independent credentials) so that no one party is the single
+   point identified in §0.2? [open]
 4. **Succinct membership proofs.** [open] Would remove the ~50 member ceiling.
    The right target is *not* pairing-based zk-SNARKs: there are no pairing,
    bn254, bls12, Groth16 or Plonk primitives anywhere in `zuse` or `base-dev`
@@ -886,19 +812,16 @@ in Part II.
    multi-exponentiation rather than `n` independent scalar multiplications.
 
    The Hoon-side ask is therefore roughly **one `multiexp` jet**, not a pairing
-   library. That is a very different conversation with kernel maintainers, and
-   this item should be reframed around it before being filed as permanently
-   blocked.
+   library — a tractable request to kernel maintainers, and the form this item
+   should take before it is filed as blocked.
 5. **Blocklistable anonymous credentials** (BLAC and successors) — proving one
-   is *not* on a blocklist without revealing which member one is. This is the
-   eventual answer to ban evasion (§I.8) without a gatekeeper, and would remove
-   the last structural reason the host must exist. Out of reach for the same
-   reasons as #4, but it is the correct primitive and worth naming so it is not
-   reinvented badly. [open]
+   is *not* on a blocklist without revealing which member one is. The eventual
+   answer to ban evasion (§I.8) without a gatekeeper, which would remove the
+   last structural reason the host must exist. Out of reach for the same
+   reasons as #4. [open]
 6. **Issuance-ledger deletion at enrollment close** (§0.2) — whether to specify
-   it, and what it costs operationally. It is the strongest available
-   disclosure guarantee and it forecloses late joiners, lost-key recovery and
-   the handle-burning escape hatch. [open]
+   it. It is the strongest available disclosure guarantee and it forecloses
+   late joiners, lost-key recovery and the handle-burning escape hatch. [open]
 
 ---
 
